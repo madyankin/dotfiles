@@ -1,5 +1,6 @@
 // Apple Mail CLI over JXA. Run through the `mail` wrapper next to this file.
-// Read everything; write only mark / move / draft. No send, no delete, no move to Trash or Junk.
+// Read everything; Mail state changes only through mark / move / draft.
+// attachments saves copies to the caller's directory. No send, delete, or move to Trash/Junk.
 //
 // A message ref is "account|mailbox/path|id". Mailbox ids are not stable, names are,
 // and a message id is unique only inside its mailbox.
@@ -175,6 +176,34 @@ const COMMANDS = {
       body: body.slice(0, max),
       truncated: body.length > max,
     };
+  },
+  attachments(M, a) {
+    const msg = findMessage(M, need(a, "ref"));
+    const dir = need(a, "to").replace(/\/+$/, "") || "/";
+    if (!dir.startsWith("/")) throw new UsageError("--to must be an absolute directory path");
+    const fm = $.NSFileManager.defaultManager;
+    if (!fm.fileExistsAtPath($(dir))) throw new UsageError(`directory "${dir}" does not exist`);
+    const saved = [], errors = [];
+    for (const att of msg.mailAttachments()) {
+      const original = String(att.name());
+      const name = original.split(/[\\/]/).pop().replace(/[\x00-\x1f]/g, "_");
+      if (!name || name === "." || name === "..") {
+        errors.push({ name: original, error: "unsafe attachment name" });
+        continue;
+      }
+      const dot = name.lastIndexOf(".");
+      const stem = dot > 0 ? name.slice(0, dot) : name;
+      const ext = dot > 0 ? name.slice(dot) : "";
+      let path = `${dir}/${name}`, n = 2;
+      while (fm.fileExistsAtPath($(path))) path = `${dir}/${stem} (${n++})${ext}`;
+      try {
+        M.save(att, { in: Path(path) });
+        saved.push({ name: original, path, bytes: att.fileSize() });
+      } catch (e) {
+        errors.push({ name: original, error: String(e.message || e) });
+      }
+    }
+    return { ref: a.ref, saved, errors };
   },
   mark(M, a) {
     const msg = findMessage(M, need(a, "ref"));
