@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Triage Anki note exports for long answers and isolated vocabulary notes.
+
+Input is a JSON array of notes_info records or an object with a ``notes`` array.
+This is a shortlist, not an automatic decision to rewrite a card.
+"""
+
+import argparse
+import html
+import json
+import re
+from pathlib import Path
+
+
+SOUND = re.compile(r"\[sound:[^\]]+\]")
+TAGS = re.compile(r"<[^>]*>")
+
+
+def plain(value: str) -> str:
+    return " ".join(html.unescape(TAGS.sub(" ", SOUND.sub("", value))).split())
+
+
+def field(note: dict, name: str) -> str:
+    item = note.get("fields", {}).get(name, "")
+    return item.get("value", "") if isinstance(item, dict) else item
+
+
+def audit(notes: list[dict], minimum_words: int, target_model: str) -> dict:
+    long_answers = []
+    isolated_words = []
+    for note in notes:
+        model = note.get("modelName", "")
+        answer = plain(field(note, "Answer"))
+        if model == target_model and len(answer.split()) >= minimum_words:
+            long_answers.append({
+                "id": note.get("noteId"), "words": len(answer.split()),
+                "prompt": plain(field(note, "Prompt")), "answer": answer,
+                "audio": bool(field(note, "Audio")),
+            })
+        if model != target_model:
+            front = plain(field(note, "Front"))
+            back = plain(field(note, "Back"))
+            if 0 < len(front.split()) <= 3 and 0 < len(back.split()) <= 3:
+                isolated_words.append({
+                    "id": note.get("noteId"), "model": model,
+                    "front": front, "back": back,
+                    "has_word_audio": bool(SOUND.search(field(note, "Front"))),
+                    "cards": note.get("cards", []),
+                })
+    long_answers.sort(key=lambda item: (-item["words"], item["id"]))
+    isolated_words.sort(key=lambda item: item["id"])
+    return {"total": len(notes), "long_answers": long_answers,
+            "isolated_words": isolated_words}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("notes_json", type=Path)
+    parser.add_argument("--min-words", type=int, default=10)
+    parser.add_argument("--target-model", default="Deutsch · Sprechen")
+    args = parser.parse_args()
+    loaded = json.loads(args.notes_json.read_text(encoding="utf-8"))
+    notes = loaded["notes"] if isinstance(loaded, dict) else loaded
+    print(json.dumps(audit(notes, args.min_words, args.target_model),
+                     ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -25,9 +25,9 @@ Build cards for active speech from the user's materials. Default for this user: 
 Read all relevant supplied material, including screenshots and any tables/footnotes needed to interpret exercises. Use available PDF, OCR, web-reading or transcription tools as appropriate; do not silently substitute general topic knowledge for unreadable material. Mark unreadable or ambiguous passages and ask only where the ambiguity affects a card.
 
 Extract:
-- Reusable collocations, sentence frames, requests and short conversational utterances.
+- Reusable spoken chunks: short complete utterances or sentence frames with a communicative function. A bare collocation is source material, not yet a speaking card.
 - Grammar actually taught: case triggers, government, pronoun stems/endings, word order, tense, separable verbs, etc.
-- Words the user explicitly finds hard, taught in useful combinations rather than isolated translations.
+- Words the user explicitly finds hard, taught in short, sayable sentences with one lexical target rather than isolated translations. Keep an article or gender cue in Pattern/Rule when the sentence itself omits it.
 
 Separate source examples from adaptations and useful additions; retain file/page, exercise or lesson provenance in a local manifest. Correct mistakes in the source rather than copying them, and mention consequential corrections in the preview. Preserve meaning when shortening; do not invent an answer to an ambiguous exercise.
 
@@ -37,7 +37,7 @@ Separate source examples from adaptations and useful additions; retain file/page
 - One retrieval target per card. Use a self-contained situation or Russian phrase requiring a spoken response; a natural yes/no question to formulate in German is a valid language-production task.
 - On the front, specify who is speaking, who owns something, formality and singular/plural addressee when necessary. Do not leak German words, the case name or ending being tested unless intentionally scaffolding it and disclosed in the preview.
 - On the back: a short natural answer, a highlighted chunk, the reusable pattern and at most 1–2 sentences explaining this specific example. Accept other natural answers with the same meaning; identify when the target construction is the point of practice.
-- Split long source sentences when they test several unrelated features. Keep contrasting examples when they add a new case, stem or communicative function; merge variants that only substitute an object without adding useful practice.
+- Audit length by retrieval load, not a fixed word limit. Split a sentence when it asks for two independent chunks or grammar decisions; keep a longer utterance if it is one cohesive speech act. Preserve the source meaning across the resulting cards or existing cards, and check the destination deck before adding the second half. Keep contrasts that add a new case, stem or communicative function; merge variants that only substitute an object.
 - Omit obvious greetings and low-value textbook trivia. Do not force a target card count or assume a long review interval means active mastery. Ask about genuinely uncertain relevance rather than discarding it.
 - Keep this user's school/Fahrdienst and musical-instrument practice scenarios excluded unless explicitly requested again. A course lesson about family is not excluded by that preference.
 
@@ -75,7 +75,11 @@ Do not invent audio files or attach single-word audio to a new sentence. If the 
 
 Use the available Anki MCP tools first; AnkiConnect on localhost:8765 is a fallback if available. Do not depend on a fixed tool prefix or print thousands of note fields: fetch in supported pages, keep local structured data, and summarize results.
 
-Before approval, compare the proposed fronts and normalized full German answers with the destination deck. Also check equivalent communicative tasks; spelling-only differences are not new practice. List duplicate/near-duplicate decisions in the preview. Default to skipping duplicates, not overwriting them.
+Before approval, compare the proposed fronts and normalized full German answers with the destination deck. Also check equivalent communicative tasks and whether an existing card already covers a half of a proposed split; spelling-only differences are not new practice. List duplicate/near-duplicate decisions in the preview. Default to skipping duplicates, not overwriting them.
+
+For a deck cleanup, fetch all notes in pages and triage with `python3 scripts/audit_notes.py notes.json` (the file is a `notes_info` JSON array or an object with `notes`). Word count only ranks candidates; inspect target count, speech function, existing coverage, audio and review state before proposing edits. Show old and proposed fields for every rewrite, split, merge, conversion or deletion. If a shortened answer changes its recording, replace it with a matching full-utterance recording or clear Audio in the preview. Do not attach old single-word audio to a new sentence.
+
+For isolated-word cards in another note type, propose the existing speaking model with Russian Prompt, a short whole-sentence German Answer, Pattern/Rule for the target word and empty Audio unless a matching recording exists. Prefer an in-place note-type conversion that preserves note/card IDs and review history; inspect field/template mappings and the sync effect. If conversion is unavailable, preview an add-and-retire alternative and its scheduling loss before writing. Never silently reset reviews or leave both versions active.
 
 After approval:
 1. Recheck relevant notes if collection state may have changed; skip a newly introduced duplicate. If it calls for editing an existing card or changing approved wording, return to preview.
@@ -84,8 +88,9 @@ After approval:
 4. If a local catalogue already represents this deck, update it only with successfully imported content and preserve its theme. Otherwise a new catalogue is optional. Do not label a local draft “added” if Anki was unreachable.
 5. Report actual created/updated/skipped/failed counts and missing audio. Offer or suggest sync; do not initiate it unless authorized. Never resolve a one-way sync conflict automatically.
 
+If the connection fails, preserve the exact approved payload and tell the user to open Anki/check the add-on. Do not retry blindly. Once they say it is open, resume the same approved set with duplicate protection; no new approval is needed unless the proposal changed.
+
 ## Changelog
 
 - 2026-11-16 — Added an opt-in Piper workflow for full-answer speech audio, including preview, pronunciation and file checks, and verified Anki attachment.
-
-If the connection fails, preserve the exact approved payload and tell the user to open Anki/check the add-on. Do not retry blindly. Once they say it is open, resume the same approved set with duplicate protection; no new approval is needed unless the proposal changed.
+- 2026-11-29 — Added deck-wide long-answer/isolated-word triage, split-and-deduplicate rules, migration safeguards and `scripts/audit_notes.py`.
