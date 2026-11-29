@@ -12,7 +12,7 @@ Build cards for active speech from the user's materials. Default for this user: 
 **Always show the proposed cards and explicitly ask for confirmation before writing to Anki.** A request such as “make cards”, “add this lesson”, or “use this skill” authorizes preparation, not skipping this gate.
 
 - Read-only discovery and local draft/preview files may happen before confirmation.
-- Preview every proposed card with a stable number, full front, full answer, target construction, grammar explanation and any accepted alternative. For a large set, provide an accessible complete catalogue plus a short summary in chat; a sample alone is insufficient.
+- Preview every proposed card with a stable number, full front, full answer, target type (`chunk`, `grammar`, or `vocabulary in context`), target construction/word, grammar explanation and any accepted alternative. For a chunk, show its reusable core separately from the sample Answer. For a large set, provide an accessible complete catalogue plus a short summary in chat; a sample alone is insufficient.
 - State the destination deck/model, count, tags, duplicate decisions, uncertain interpretations, and any proposed updates to existing notes. Show both old and proposed content for updates.
 - Ask: “Добавить эти N карточек в [колода]?” Wait for an explicit answer to this preview, such as “да”, “добавляй”, “записывай все”, or selected card numbers.
 - Approval covers only that displayed version and selected subset. It may span multiple API batches or a connection retry. Do not request it again if the exact approved set is unchanged.
@@ -24,10 +24,14 @@ Build cards for active speech from the user's materials. Default for this user: 
 
 Read all relevant supplied material, including screenshots and any tables/footnotes needed to interpret exercises. Use available PDF, OCR, web-reading or transcription tools as appropriate; do not silently substitute general topic knowledge for unreadable material. Mark unreadable or ambiguous passages and ask only where the ambiguity affects a card.
 
+Distinguish the source **phrase/sentence** from the learning target **chunk**. A phrase is the wording found in the source or used as a card's complete Answer; its length alone says nothing about whether it is a chunk. A chunk is a reusable, meaning-bearing unit a learner can retrieve together in speech: a fixed expression, a useful collocation, or a frame with replaceable slots. It can be shorter than a sentence or itself be a complete sentence. A speaking card may put a chunk inside a natural sentence; the sentence is its example, not automatically the chunk.
+
+For each candidate, name the stable core, any replaceable slots, its communicative use, and a second plausible context where the same core works. A fixed expression without slots passes if it transfers intact between contexts. If this test fails, label the item a **sample sentence** or **vocabulary in context**, not a chunk; keep it only if that other learning target is worth a card. Do not turn every short sentence, arbitrary word sequence, or grammar-only example into a chunk.
+
 Extract:
-- Reusable spoken chunks: short complete utterances or sentence frames with a communicative function. A bare collocation is source material, not yet a speaking card.
+- Reusable spoken chunks identified by that test. For example, `mit jemandem in Kontakt bleiben` is the chunk in `Ich bleibe mit meiner Familie in Kontakt`; `Das ist mir noch nicht klar` can itself be a fixed chunk. A bare collocation may be a chunk, but a production card still needs a sayable Answer and enough context to retrieve it.
 - Grammar actually taught: case triggers, government, pronoun stems/endings, word order, tense, separable verbs, etc.
-- Words the user explicitly finds hard, taught in short, sayable sentences with one lexical target rather than isolated translations. Keep an article or gender cue in Pattern/Rule when the sentence itself omits it.
+- Words the user explicitly finds hard, taught in short, sayable sentences with one lexical target rather than isolated translations. Label `Der Bäcker backt Brot` as vocabulary in context when the target is `der Bäcker`; the whole example is not thereby a chunk. Keep an article or gender cue in Pattern/Rule when the sentence itself omits it.
 
 Separate source examples from adaptations and useful additions; retain file/page, exercise or lesson provenance in a local manifest. Correct mistakes in the source rather than copying them, and mention consequential corrections in the preview. Preserve meaning when shortening; do not invent an answer to an ambiguous exercise.
 
@@ -36,7 +40,7 @@ Separate source examples from adaptations and useful additions; retain file/page
 - Default direction: Russian → German only. No automatic reverse cards.
 - One retrieval target per card. Use a self-contained situation or Russian phrase requiring a spoken response; a natural yes/no question to formulate in German is a valid language-production task.
 - On the front, specify who is speaking, who owns something, formality and singular/plural addressee when necessary. Do not leak German words, the case name or ending being tested unless intentionally scaffolding it and disclosed in the preview.
-- On the back: a short natural answer, a highlighted chunk, the reusable pattern and at most 1–2 sentences explaining this specific example. Accept other natural answers with the same meaning; identify when the target construction is the point of practice.
+- On the back: a short natural Answer; highlight the actual chunk, or the lexical/grammar target if this is a vocabulary/grammar card. Put the stable reusable core in Pattern, with slots where helpful; do not copy the whole sample sentence into Pattern merely because it is short. Explain this specific example in at most 1–2 sentences. Accept other natural answers with the same meaning; identify when the target construction is the point of practice.
 - Audit length by retrieval load, not a fixed word limit. Split a sentence when it asks for two independent chunks or grammar decisions; keep a longer utterance if it is one cohesive speech act. Preserve the source meaning across the resulting cards or existing cards, and check the destination deck before adding the second half. Keep contrasts that add a new case, stem or communicative function; merge variants that only substitute an object.
 - Omit obvious greetings and low-value textbook trivia. Do not force a target card count or assume a long review interval means active mastery. Ask about genuinely uncertain relevance rather than discarding it.
 - Keep this user's school/Fahrdienst and musical-instrument practice scenarios excluded unless explicitly requested again. A course lesson about family is not excluded by that preference.
@@ -60,7 +64,7 @@ Discover current decks/models and exact field names before drafting the import. 
 | Topic | Short topic label |
 | Situation | Necessary context and lesson label |
 | Answer | Natural German with `<mark>` and optional `<b>` emphasis |
-| Pattern | Construction matching this exact answer |
+| Pattern | Reusable chunk/core with slots when there is one; otherwise the precise vocabulary or grammar target in this Answer |
 | Rule | Brief accurate explanation of the retrieval target |
 | Audio | Full-utterance recording or requested TTS; `[sound:filename.wav]`, or empty |
 | Accept | Optional natural alternative(s), or empty |
@@ -94,3 +98,4 @@ If the connection fails, preserve the exact approved payload and tell the user t
 
 - 2026-11-16 — Added an opt-in Piper workflow for full-answer speech audio, including preview, pronunciation and file checks, and verified Anki attachment.
 - 2026-11-29 — Added deck-wide long-answer/isolated-word triage, split-and-deduplicate rules, migration safeguards and `scripts/audit_notes.py`.
+- 2026-11-29 — Distinguished source phrases and sample sentences from reusable chunks; required a transfer test and target-accurate highlighting/Pattern.
