@@ -95,4 +95,15 @@
     "light": "yadm Light",
     "dark": "yadm Dark",
   },
+  // ruby-lsp runs in the repo's api container through ~/Code/bin/ruby-lsp-docker,
+  // so nothing needs a host gem bundle. With no argument the wrapper serves the
+  // git checkout Zed starts it in: ~/Code/api, or a worktree opened on its own.
+  // ~/Code/.zed/settings.json sets the same binary for the multi-repo window.
+  "lsp": {
+    "ruby-lsp": {
+      "binary": {
+        "path": "/Users/alexandr.madyankin/Code/bin/ruby-lsp-docker",
+      },
+    },
+  },
 }
