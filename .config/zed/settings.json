@@ -78,6 +78,8 @@
     },
     "claude-acp": {
       "default_config_options": {
+        "ultracode": true,
+        "model": "sonnet",
         "mode": "auto"
       },
       "type": "registry"
