@@ -400,6 +400,28 @@ pres.forEach(function (block) {
             "fold the assembled version: " + block.slice(0, 50).replace(/\s+/g, " "));
 });
 
+// layered page: kind declared on <main>, visible words outside <details> within its budget
+var WORD_BUDGET = { codebase: 900, academic: 1500 };
+var kindMatch = html.match(/<main\b[^>]*\bdata-kind\s*=\s*["'](codebase|academic)["']/);
+if (!kindMatch) {
+  stat.push('no <main data-kind="codebase|academic"> — declare the kind (SKILL.md, Two kinds of concept)');
+} else {
+  var visible = html
+    .replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, "").replace(/<pre[\s\S]*?<\/pre>/gi, "")
+    .replace(/<details[\s\S]*?<\/details>/gi, "").replace(/<nav[\s\S]*?<\/nav>/gi, "")
+    .replace(/<[^>]+>/g, " ").replace(/&\w+;/g, " ");
+  var words = visible.split(/\s+/).filter(Boolean).length;
+  var budget = WORD_BUDGET[kindMatch[1]];
+  console.log("kind        : " + kindMatch[1] + ", " + words + " visible words (budget " + budget + ")");
+  if (words > budget) {
+    stat.push(words + " visible words outside <details>, budget " + budget + " for " + kindMatch[1] +
+              " — fold depth into <details> or cut a section (SKILL.md, Page structure)");
+  }
+  if (kindMatch[1] === "codebase" && byId.quiz) stat.push("codebase page carries a quiz — drop it");
+  if (kindMatch[1] === "academic" && !byId.quiz) stat.push("academic page has no quiz");
+}
+
 var arias = html.match(/aria:\s*"[^"]*"/g) || [];
 arias.forEach(function (a) {
   if (a.replace(/aria:\s*"/, "").length < 25) stat.push("aria sentence too short: " + a);

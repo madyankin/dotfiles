@@ -30,7 +30,7 @@ Before emitting the page, inspect all five **as a set**, not one at a time.
   correct answer that is longer, more hedged, and more technically precise than its
   distractors — shorten it or enrich them.
 - Every distractor encodes a **real misunderstanding** of the concept — pull them from the
-  page's Common misconceptions section: the wrong mental model, the bound that holds only in
+  page's Traps block: the wrong mental model, the bound that holds only in
   the average case, the step that looks reversible but is not. No joke answers, no impossible
   claims.
 - No "all of the above", no "none of the above".

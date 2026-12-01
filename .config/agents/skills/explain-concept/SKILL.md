@@ -1,21 +1,40 @@
 ---
 name: explain-concept
-description: Build a rich HTML explainer of an academic or technical concept — math, algorithms, operating systems, networks, physics — with interactive charts, stepped diagrams, parameter sliders, and a five-question quiz, filed into the Obsidian vault with a markdown stub and Anki cards. Use when the user asks to learn, understand, or write a note about a concept, theorem, algorithm, or mechanism.
+description: Build a layered HTML explainer of one concept — a short top with one diagram, a few sections, details folded away — filed into the Obsidian vault with a markdown stub. Codebase concepts (a column, flag, rule or service behaviour traced across our repos) stay short with no quiz; academic ones (math, algorithms, OS, networks, physics) add steppers, sliders, a five-question quiz and Anki cards. Use when the user asks to learn, understand, or write a note about a concept, theorem, algorithm, mechanism, or a field or flag in the code.
 ---
 
 # Explain Concept → Obsidian
 
-Turn one concept into a document that teaches it. Same deliverable as `d-explain-diff`,
-different subject matter: instead of a diff, the source is books, papers, existing vault notes,
-and the web.
+Turn one concept into a page that teaches it, in the same layers as `d-explain-diff`: a short
+top that is complete on its own, a few sections for the reader who wants the mechanism, and
+everything else folded away.
 
-- `<Concept>.html` — self-contained page: prerequisites, intuition, formal treatment, worked
-  example, misconceptions, and five clickable quiz questions.
+- `<Concept>.html` — the layered page (see Page structure).
 - `<Concept>.md` — Obsidian stub: frontmatter, summary, takeaways, prerequisite wikilinks,
-  and a record of the Anki cards pushed.
+  and, for academic concepts, a record of the Anki cards pushed.
 
 One concept per run. "Explain red-black tree deletion" is a run; "teach me algorithms" is a
 request to pick a concept first.
+
+## Two kinds of concept
+
+Decide the kind first and **say which in the first message**. It sets the sources, the budget
+and the ending. Mark it on the page as `<main data-kind="codebase|academic">`; `verify.js`
+enforces the budget from it.
+
+| | `codebase` | `academic` |
+|---|---|---|
+| What | A column, flag, rule, service behaviour or domain term in our repos | Math, algorithms, OS, networks, physics |
+| Reader | Someone mid-task who needs it to make a decision | Someone learning it to keep |
+| Sources | The code that writes and reads it, traced across repos at pinned commits | Vault notes, books, papers, web |
+| Sections | ≤ 3 | ≤ 5 |
+| Visible words outside `<details>` | ≤ 900 | ≤ 1500 |
+| Figures | Overview diagram plus static SVG where a section needs one | Overview plus steppers, `Viz.proof`, sliders where the subject demands (VISUALIZATIONS.md) |
+| Ends with | Collapsed reference | Collapsed reference, then the five-question quiz; offer Anki cards |
+
+Both kinds must be readable by someone who has never seen the concept. Academic depth (the
+proof, the full derivation, the assembled listing) goes into `<details>`, never into the main
+line.
 
 ## Output location
 
@@ -71,17 +90,23 @@ Vault paths contain spaces and may live in iCloud — quote them everywhere.
 
    A citation you did not open is a guess. If you could not verify one, say so in the handoff
    rather than printing it as if you had.
+
+   **Codebase concept:** grep the identifier across every repo in the workspace
+   (`grep -rIn --exclude-dir={node_modules,.git,vendor} <name> */`), then read where it is
+   **written** and where it is **read**. Pin the default branch (`git -C <repo> rev-parse
+   origin/master`), not the checked-out feature branch; record `repo@sha` and link GitHub at it. Quote a limit or default from the code that enforces it, never from a UI warning or
+   a comment about it: they drift.
 3. **Reconcile with what the vault already claims.** If an existing note contradicts the
    source — a wrong bound, a buggy snippet, a stale API — say so explicitly and offer to fix
    that note. Finding the contradiction is the most valuable thing this skill does on a
    subject the user has already studied; quietly writing a correct new page next to a wrong
    old one wastes it.
-4. **Establish the prerequisite chain.** What must the reader already know? Which of those
-   are covered by existing vault notes (link them), and which are gaps (say so explicitly in
-   a callout rather than quietly assuming them).
-5. **Build the narrative before the HTML:** where the concept comes from and what problem it
-   solves → the smallest useful mental model → the formal statement → why it is true →
-   what it costs → where people get it wrong.
+4. **Establish the prerequisite chain.** What must the reader already know? Search the vault
+   for each one (`rg -il "<term>" "$VAULT" --glob '*.md'`) before calling it a gap: link the
+   notes that exist, and name only real gaps in the stub.
+5. **Outline the three layers before the HTML:** the lead, the three Without/With rows, the
+   overview's nodes, the section questions, the traps. If the top does not fit ~150 words,
+   the concept is two concepts or the top holds Layer 2 detail.
 6. **Compute the worked example before writing a sentence about it.** Any number the prose
    quotes that the page also computes must come from *running* the code, never from what you
    expect it to print. Put the generator and the analysis in a throwaway script under the
@@ -95,38 +120,54 @@ Vault paths contain spaces and may live in iCloud — quote them everywhere.
    - **A statistic that pairs two random samples must pair them as drawn.** Sorting each first
      turns the comparison into a quantile-against-quantile one, which saturates at 0 or 1 and
      looks like a plausible result rather than a bug.
-7. **Write the `.html`** from `references/HTML_TEMPLATE.md`.
+7. **Write the `.html`** per Page structure.
 8. **Write the `.md` stub** from `references/STUB_TEMPLATE.md`.
-9. **Run `node references/verify.js "<file>.html"`** and fix until it prints PASS, then walk
-   the rest of the checklist below.
-10. **Hand off**: both paths, a `file://` URL for the browser, one line on where the quiz is
-    interactive, what you verified against a source versus inferred, and an offer to push Anki
-    cards.
+9. **Run `node references/verify.js "<file>.html"`** and fix until it prints PASS, then look
+   at it. The built-in browser cannot screenshot `file://`; serve the folder and open it:
+   `python3 -m http.server 8765 --bind 127.0.0.1` in the background from the page's folder,
+   then `http://127.0.0.1:8765/<name>.html`. Stop the server after.
+10. **Hand off**: both paths, a `file://` URL, the kind you chose, what you verified against a
+    source versus inferred, and for academic pages an offer to push Anki cards.
 
 ## Page structure
 
-Title, one-paragraph summary, table of contents, one continuous page.
+Layout, CSS and components come from `d-explain-diff`: copy the `<style>` and layout of
+`~/.config/agents/skills/d-explain-diff/references/example.html` (rules in its `DESIGN.md`),
+wrapped in a document skeleton. Drop its Google Fonts `<link>`s: the page stays offline and
+the font stacks fall back to system fonts. No Mermaid: draw diagrams as inline SVG. Take only the stepper, `Hl` and quiz engines from
+`references/HTML_TEMPLATE.md`, and only for an academic page that needs them.
 
-1. **Prerequisites** — what the reader needs first, with an honest note on what this page
-   assumes versus teaches. Short; it is a gate, not a chapter.
-2. **Intuition** — the idea before the formalism. One concrete toy instance, carried through
-   the whole page. If there is a picture in the reader's head that makes the concept obvious,
-   this section's job is to install it.
-3. **Formal treatment** — the precise definition or statement, then the argument: a proof
-   sketch, an invariant, an amortized analysis, a derivation. Rigor at the level the concept
-   demands, not decoration. The argument itself is stepped with `Viz.proof`, and a bound claim
-   carries the chart that shows it.
-4. **Worked example** — the toy instance from Intuition, stepped through with concrete
-   numbers and the state visible at each step. **If the concept is an algorithm, this section
-   is a step-by-step visualization, and that is not negotiable** — see "An algorithm is
-   stepped, always" below.
-5. **Common misconceptions** — the wrong models people carry, and what each one predicts
-   incorrectly. Distractors in the quiz should come from here.
-6. **Further reading** — the specific chapter, lecture, or paper, not a bare book title.
-   **Anything with a stable web address is a hyperlink**, never a bare identifier the reader
-   has to retype — see "Sources are clickable" below.
-7. **Quiz** — exactly five interactive multiple-choice questions. See
-   `references/QUIZ_RULES.md`; those rules are binding.
+**Layer 1 — top (~150 words plus one diagram).** Complete on its own: a reader who stops here
+can act.
+
+- Eyebrow (area · ticket when there is one), h1 = the concept's name, lead ≤ 35 words: what
+  it is and what it is for.
+- Context tiles, 2–3: **Why it matters** (the problem it solves, or the task that sent the
+  user here), one tile per term the page relies on, **Example**: the one toy instance
+  followed through every section.
+- **Without / With** paired cards, 3 rows (the `.ba` component). Each row asks one plain
+  question; each card answers it in a full sentence. For a flag that is off vs on; for an
+  algorithm, the naive way vs this one.
+- **Does not touch** strip: what people wrongly assume it affects.
+- **Overview diagram**: ≤ 6 nodes, the concept's one acting part marked.
+- Numbered section cards, one line each.
+- **Traps**: the misconceptions, collapsed (`details.callout`), count in the summary, each a
+  sentence with its consequence.
+
+No code, formula, field list or error message at this layer.
+
+**Layer 2 — one section per mechanism** (≤ 3 codebase, ≤ 5 academic). Heading is the question
+it answers. One or two sentences on what happens and why; the shared example at this step; at
+most one figure; at most one code card of ≤ 10 lines (`.step`) or one formula. An algorithm's
+stepper lives in its section — see "An algorithm is stepped, always".
+
+**Layer 3 — collapsed reference** (`details.acc`). Only blocks the concept needs: the formal
+definition and proof, where it is enforced and where not, limits and numbers, sources and the
+commits read (the basis). Then, academic only, the quiz: five questions under
+`references/QUIZ_RULES.md`.
+
+What to drop first when over budget: a second figure in a section, then prose that restates a
+figure, then whole sections into the reference.
 
 ## Write for someone who has not met this before
 
@@ -182,7 +223,7 @@ sends the reader away believing it. Track your debts and settle every one.
   *«просто возьмите»*, *"simply add"*, *"just call"*. `verify.js` flags that pattern and
   leaves the adverb alone.
 - **Name the confusion out loud.** "This is the part everyone gets wrong, and here is why" is
-  worth more than another paragraph of careful phrasing. The misconceptions section is not the
+  worth more than another paragraph of careful phrasing. The Traps block is not the
   only place this belongs.
 - **An analogy must state where it breaks.** A metaphor the reader keeps past its limit costs
   more than it gave. One sentence: "this picture stops working once X, because Y."
@@ -191,6 +232,10 @@ sends the reader away believing it. Track your debts and settle every one.
   an ambiguous sentence.
 
 ### Literate listings
+
+In the main line a section carries at most one `.step` code card of ≤ 10 lines: tag, title,
+file link, code, one "why" line. Anything longer is academic depth and goes inside
+`<details>`, as the chunks below.
 
 Knuth's rule, applied to a teaching page: **code is exposition, and its order follows the
 reader's thinking, not the compiler's.** A thirty-line listing dropped into the page is a wall
@@ -315,12 +360,11 @@ write bare `$…$`; it renders as literal dollar signs in a browser.
 The stub is ordinary Markdown, so `$…$` and `$$…$$` **do** work there (the vault has
 `obsidian-latex-suite`). Use real LaTeX in the stub, HTML math in the page.
 
-## Figures are mandatory, and they go next to the text
+## Figures go next to the text
 
-For an academic note a figure is not decoration and not optional. **Every algorithm, data
-structure, proof, derivation, complexity claim, physical process, protocol, and state machine
-on the page gets its own interactive figure, placed immediately after the paragraph that
-explains it.** `references/VISUALIZATIONS.md` carries the rule in full, the `Viz` CSS/JS
+Every page has the overview diagram at the top. A section adds at most one figure, right after
+its paragraph. On a codebase page that figure is a static SVG of the flow or the states. On an
+academic page, a section about one of the subjects below **must** carry its interactive figure. `references/VISUALIZATIONS.md` carries the rule in full, the `Viz` CSS/JS
 blocks, and every interaction pattern. Read it before writing the page.
 
 | What the section explains | What it must carry |
@@ -351,20 +395,17 @@ are reproducible. Say in the caption that it is a measurement on one input, not 
 bound. The same implementation then drives the stepper, so the walkthrough and the chart can
 never disagree.
 
-Budget: one figure per mechanism, and reuse a family rather than inventing a new one per
+Budget: one figure per section, and reuse a family rather than inventing a new one per
 section. If two sections would carry the same figure, they are one section or one of them
-needs a different state of it. **There is no ceiling on the count** — a subject with twelve
-mechanisms earns twelve figures, and trimming to hit a number costs the reader a mechanism.
-The test is never "how many", it is "does this one carry a mechanism the prose cannot".
-A definition with eight figures has seven decorations; that is the failure the budget guards
-against, not length.
+needs a different state of it. A mechanism that would need a figure beyond the section limit
+goes into the reference as a `<details>` block, not into a sixth section.
 
 Beyond the mandatory set: scatter for data with spread (never a line through points that
 aren't a function), bar charts for per-operation cost across a sequence, `.flow` for a linear
 pipeline, `.ba` for exactly two states, tables for mappings and derivation justifications.
 Reuse a small set of families. **Never ASCII art.** Label axes with units, give every `Viz`
-call a real `aria` sentence, and carry one toy instance through Intuition, Formal treatment,
-and Worked example rather than switching examples per section.
+call a real `aria` sentence, and carry the one toy instance from the Example tile through every section rather
+than switching examples.
 
 ## Sources are clickable
 
@@ -410,9 +451,10 @@ Rules:
 
 - One file. Inline `<style>` and `<script>`. No CDN, no external fonts, no remote images, no
   fetch. Works offline, forever.
-- `<pre><code>…</code></pre>` for code and pseudocode. The `pre` CSS rule **must** include
-  `white-space: pre` or `white-space: pre-wrap`, or the listing collapses to one line. Verify
-  every block in the saved file.
+- Code: on a codebase page, a bare `<pre>` inside a `.step` card with hand-marked spans, as
+  in example.html; on an academic page, `<pre><code>` painted by `Hl` (`verify.js` fails an
+  unpainted `pre > code`). The copied `pre` rule lacks `white-space`: add `white-space: pre`,
+  or the listing collapses to one line.
 - Escape derived text for HTML and JS contexts.
 - JavaScript small, namespaced, dependency-free, attached with `addEventListener`.
 - Responsive at phone width; visible focus states; correctness never conveyed by color alone.
@@ -420,7 +462,7 @@ Rules:
 
 ## Flashcards → Anki
 
-After the files are written, offer to turn the quiz, the formal statement, and the takeaways
+Academic pages only; a codebase page gets no cards. After the files are written, offer to turn the quiz, the formal statement, and the takeaways
 into Anki cards. Card creation is **not** this skill's job — invoke the `anki-cards` skill,
 which owns the Anki connection and the card-quality rules.
 
@@ -556,3 +598,4 @@ What the harness cannot judge, and you still must:
   implements `insertAdjacentHTML`, which `HTML_TEMPLATE.md` had been telling runs to call
   since the stepper example shipped. New workflow step: compute the worked example in a
   throwaway script and write the prose around what it printed. The figure count has no ceiling.
+- 2026-12-01 — retro after the count_event run, whose 50k-character academic page the user rejected as too long and too clever. The page is now layered like `d-explain-diff` (top ~150 words + one diagram, ≤ 3/5 sections, collapsed reference) with two kinds: `codebase` (no quiz, no cards, ≤ 900 words) and `academic` (≤ 1500, quiz and steppers kept). `verify.js` enforces `data-kind` and the word budget. Added cross-repo tracing at pinned commits, quote limits from the enforcing code, serving the page over http for the render check, and rules for code blocks, the stub's card section and prerequisite search that a fresh re-run found missing.

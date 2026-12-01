@@ -56,6 +56,9 @@ anki-deck: Explanations::«Subject»   # only when a deck is configured — drop
 
 ## Rules
 
+- **Codebase pages get no card section** and no `anki-deck` line. The template's Russian
+  headings are placeholders: write headings in the page's language.
+
 - **Link to the HTML** with a wikilink (`[[Concept name.html]]`) — Obsidian resolves
   non-markdown files by name and opens them in the default app. The wikilink survives renames.
 - **Cards go to Anki through the MCP**, handled by the `anki-cards` skill. The `«Карточки»`
