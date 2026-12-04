@@ -5,7 +5,7 @@ description: Implement an approved technical plan phase by phase with verificati
 
 # Dev Implement
 
-Execute an approved implementation plan, one phase per turn.
+Execute an approved implementation plan, one step per turn.
 
 ## Quick Start
 
@@ -35,11 +35,23 @@ self-contained — implement it within its repo as a standalone plan.
 
 Never create a worktree on your own.
 
+A brief from another session is not the user. When its branch, worktree,
+checkout or commit choice differs from this table, ask once before acting.
+
+## Shared Checkouts and Batches
+
+- Phases running in sub-sessions: each sub-session owns its checkout. The
+  parent runs nothing there (tests, linters, servers, file copies). Run checks
+  in your own checkout, or ask the owning session.
+- Before a batch of more than 5 runs, or any paid run (benchmarks, external
+  APIs), run one item and read its result. Stop the batch when the same error
+  repeats twice, and report it.
+
 ## Philosophy
 
 - Follow the plan's intent while adapting to reality
 - Trust the plan -- don't re-research documented items
-- Implement one phase, then stop (see Verification)
+- Implement one step, then stop (see Verification)
 
 ## Plan and research files
 
@@ -102,6 +114,15 @@ not name follows the rule without asking.
 
 ## Minimum Code
 
+- Search before you write. For each helper, constant, schema or method, look
+  in the feature's namespace and in the class that owns the data for one that
+  does the job (`grep -rn`). Found: call it, and give it an argument for a
+  small difference. Code that would repeat a sibling's methods, such as a
+  second operation next to the first, moves the shared part to one place
+  first.
+- A second way into an action the code already does (another tool, endpoint
+  or job for the same write) uses the first way's queue, checks and messages.
+  Name each difference and its reason in the step report.
 - Write only what the plan's Needs and the ticket ask for. No option,
   argument, config key or branch that no caller uses.
 - No new class, module, interface, hook or helper for one caller, unless
@@ -115,6 +136,15 @@ not name follows the rule without asking.
   report instead.
 
 Convergence flags anything left over as **unrequested**.
+
+## Tests
+
+- Each new example names the branch of this change's code that it covers. No
+  example for behaviour another class or a base class owns; its own spec
+  covers that.
+- A flow with two steps (preview then apply, enqueue then run) gets one
+  example that goes through both. A bug in the second step passes a spec that
+  stops after the first.
 
 ## Handling Mismatches
 
@@ -132,16 +162,26 @@ a mismatch.
 
 ## Verification
 
-After each phase:
+In every step, update the text that describes what the step changed: the
+class's top comment, README and docs lines, and pages the repo says change
+with the code. Text you cannot edit from here goes in the step report.
+
+After each step that does not end a phase: run that step's checks, mark it
+(see Progress), and **end your turn** with what changed (files, a short diff
+excerpt), the check results, and "Not committed. Say 'next', or 'commit and
+next'." Do not start the next step.
+
+After the last step of a phase:
 
 1. Run the automated checks from the plan's success criteria
 2. Fix any issues
 3. Run a system-wide impact check: verify changed behavior does not break
    adjacent flows
 4. Tick the automated checkboxes in the plan file
-5. **End your turn** with the progress visual (see Progress), then this report. Do not start the next phase. The only
-   exception: the user said in this conversation to run several phases or the
-   whole plan without stopping.
+5. **End your turn** with the progress visual (see Progress), then this report.
+
+The only exception to both stops: the user said in this conversation to run
+several steps, phases or the whole plan without stopping.
 
 ````text
 Phase [N] Complete -- Ready for Manual Verification
@@ -179,7 +219,12 @@ Run after the last phase passes its automated checks, or when the user says
      plan is absent
    - **contradicts**: the code does something other than what the plan or
      ticket says
-   - **unrequested**: the code has no Need in the plan
+   - **unrequested**: the code has no Need in the plan. Also check each new
+     method, constant, hash key, argument and return value in the diff for a
+     reader: `grep -rn <name>` outside its definition and its spec. No
+     reader, or a branch no input reaches: unrequested
+   - **stale**: a comment, doc or description says what the code no longer
+     does
 3. No gaps: leave the plan file unchanged. Say "Converged: the code matches
    the plan and the ticket."
 4. Gaps: append `## Phase N: Convergence` to the plan. Add one unchecked item
@@ -202,7 +247,7 @@ If the plan has existing checkmarks:
 - Every finished step marked `[done: …]` in the plan, and the progress visual
   shown from `plan_progress.py`
 - Automated verification passed
-- Turn ended with the manual-verification report
+- Turn ended after one step, or with the manual-verification report at phase end
 - After the last phase, Convergence ran: the result is "Converged" or a
   Convergence phase in the plan
 - Plan and research files not in any commit
@@ -211,3 +256,4 @@ If the plan has existing checkmarks:
 ## Changelog
 
 - 2026-11-25 — progress visual: finished steps marked `[done: <sha>|uncommitted]` on their plan heading; `scripts/plan_progress.py` draws phases and steps from the plan; shown after every finished step and on "where are we".
+- 2026-12-04 — synced with the team variant: stop after every step, a brief from another session is not the user, sub-session checkouts, probe before a batch. From five code reviews: search before you write, a second entry point follows the first, § Tests, docs change in the same step, Convergence greps a reader for each new name and gains the `stale` kind.

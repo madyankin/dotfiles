@@ -14,11 +14,11 @@ Five phases. Say which one you are in when it changes.
 
 | Phase | Ends when |
 |---|---|
-| 1. Review | Findings list with proof, ordered by what breaks |
+| 1. Review | Findings list in four parts, each finding with proof and proposed change |
 | 2. Walkthrough | Every finding is posted, skipped or merged |
 | 3. Post | Each accepted comment sits in the user's pending review |
 | 4. Submit | The user names the event; the review is sent |
-| 5. Follow-ups | Extra passes the user asks for (specs, design, a line they want explained) |
+| 5. Follow-ups | Fixes applied or reviewed, and extra passes the user asks for |
 
 ## 1. Review
 
@@ -69,7 +69,7 @@ What to look for beyond bugs:
 | A service compares input with another class's constants, or builds that class's record | A predicate and a method on that class; branch tests move to its spec |
 | An option, branch, config or file no requirement or caller needs | Delete it; the ticket sets the scope |
 | A class, interface, base class or hook with one caller, or added only for a principle | Inline it into the caller or the data's owner |
-| Several classes share a name prefix (`TermsAcceptance`, `TermsStatus`) | One namespace, before merge while it is only a rename |
+| Several classes share a name prefix (`InvoiceExport`, `InvoiceStatus`) | One namespace, before merge while it is only a rename |
 
 Specs:
 
@@ -79,9 +79,20 @@ Specs:
 - Examples that differ only in input and expected value are one table.
 - A side-effect check (`count` unchanged) once per code path, not on every example.
 
-Output: one numbered list, most severe first. For each: a link to the line on GitHub, the
-failing input or "structure", the proof. Refer to items by number and name, never by private
-codes (`R1`, `B2`) or bare PR numbers.
+Run four passes, every time, and report under these four headings:
+
+| Pass | Look for |
+|---|---|
+| Does what it must | Each ticket bullet and each claim in the PR text has code that does it. Bugs, with the failing input. A second path to an action that differs from the first |
+| DRY | The same expression, method, schema or constant twice in the diff, or a copy of one the base code has. Name every copy |
+| Minimal and necessary | A method nobody calls, a branch no input reaches, a key or return value nobody reads, a value computed and then dropped. Check each with `grep` |
+| Tests to trim | A table: redundant example, what already covers it. An example that stops before the step with the bug is a finding too |
+
+Output: one numbered list across the four headings, most severe first inside each; a pass
+with no finding says "None". For each finding: a GitHub permalink at the head sha (the user's
+checkout can be on another branch), the failing input or "structure", the proof, and the
+proposed change as a `diff` block or "No change in this PR:" with the reason. Refer to items
+by number and name, never by private codes (`R1`, `B2`) or bare PR numbers.
 
 ## 2. Walkthrough
 
@@ -166,6 +177,9 @@ bash "$s" list <pr> [owner/repo]                                     # comment i
 bash "$s" edit <comment id> <body.md>                                # REST cannot edit a pending comment
 ```
 
+Before the first `add`, read the head again (`gh pr view <pr> --json headRefOid`). When it
+moved, read the new commits, drop the findings they fix, anchor the rest again, and say which.
+
 The script refuses lines outside the diff, retries GitHub's transient "Something went wrong",
 and never submits. Add `--dry-run` to `add` to check an anchor without posting.
 
@@ -189,6 +203,20 @@ gh api repos/<o>/<r>/pulls/<pr>/reviews/<review id>/events -X POST \
   -f event=REQUEST_CHANGES -F body=@body.md
 ```
 
+## Fixing what you reviewed
+
+Only when the user asks you to apply the findings. Keep this order:
+
+1. Comments first: every finding goes into the pending review; the user submits it.
+2. One commit per finding, when the user asks to commit.
+3. Push. A reply that names a commit GitHub does not have is a dead link:
+   `git branch -r --contains <sha>` must list the PR branch.
+4. Reply on each thread with its commit. A finding left as it is gets a reply with the reason.
+
+When fixes land, from you or from the author: check per thread that the new commit does what
+the comment asked and that the thread has a reply. Then run the four passes on the new commits
+alone. Fixes add duplicates and leave comments stale too.
+
 ## Checking behaviour in a UI
 
 When a finding is about what an app shows, check it in the browser:
@@ -204,3 +232,5 @@ When a finding is about what an app shows, check it in the browser:
 - Present an inference as proved, or a structural nit as a bug.
 - Quote a line number you did not check at the linked sha.
 
+## Changelog
+- 2026-12-04 — four fixed passes (does what it must, DRY, minimal and necessary, tests to trim); every finding has a head-sha permalink and the proposed change; head check before posting; § Fixing what you reviewed with its order (comments, commits, push, replies) and a re-review of the fixes. From five reviews where the user asked for each of these after the first report.
