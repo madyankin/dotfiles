@@ -12,6 +12,8 @@ Target: <local URL / binary / simulator + backend URL>
 
 Given <state>, when <action>, then <far-end result>.
 
+Preconditions: <flag X = on (read back via …), seed: …>
+
 | # | Layer | Touched by |
 |---|-------|------------|
 | 1 | <entry: page / endpoint / command / screen> | <step> |

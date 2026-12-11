@@ -31,6 +31,8 @@ Recipes per surface are in `references/surfaces.md`. The report format is in
      that carries the feature. Step 9's menu lists the criteria that still
      have no bullet before the generic paths.
    - One line in Given / When / Then form.
+   - The preconditions the Given needs: feature flags, settings, roles, seed records.
+     For a plan or ticket, take them from its acceptance criteria.
    - The layers it passes, in order (for example: form → controller → service → database →
      list page).
    - The far-end check: what the user sees, plus one durable side effect (a database row, a
@@ -48,7 +50,9 @@ Recipes per surface are in `references/surfaces.md`. The report format is in
 
    Use the framework the project already has. Copy the shape of its nearest existing e2e test.
 
-4. **Bring up the environment** the way the project does it. Create test data through
+4. **Bring up the environment** the way the project does it. Set up every precondition from
+   step 2 first, and read each one back (the flag value, the row, the role) before the first
+   action. Without them, a failure has the wrong cause. Create test data through
    fixtures, factories, seeds or the public API, not by hand-editing tables, unless that is the
    project's own convention. Give every created record a unique marker (timestamp or random
    suffix) so runs do not collide.
@@ -105,6 +109,7 @@ Recipes per surface are in `references/surfaces.md`. The report format is in
 ## Checklist before you report
 
 - [ ] Bullet written as Given / When / Then with its layers and far-end check
+- [ ] Preconditions (flags, settings, seed state) set and read back before the first action
 - [ ] Test enters through the real entry point, with no internal mocks
 - [ ] Far-end assertion covers what the user sees plus one durable side effect
 - [ ] Seen red with the feature broken, for the right reason
@@ -114,3 +119,8 @@ Recipes per surface are in `references/surfaces.md`. The report format is in
 - [ ] Evidence paths exist
 - [ ] Processes, containers and test data cleaned up
 - [ ] Throwaway mode: nothing written to the repo
+
+## Changelog
+
+- 2026-12-10 — step 2 names Given-preconditions (flags, settings, seed); step 4 sets them
+  and reads them back before the first action. From one run (2026-10-29); not replayed.
