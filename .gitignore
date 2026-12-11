@@ -183,3 +183,6 @@ __pycache__/
 .config/agents/backlog/
 
 **/.claude/settings.local.json
+
+# Atlas (claude plugin): generated map, includes source.json
+.atlas
