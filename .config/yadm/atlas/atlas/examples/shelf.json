@@ -1,0 +1,73 @@
+{
+  "name": "Shelf",
+  "framework": "next",
+  "exclude": ["test/**", "**/*.test.ts", "scripts/**", "*.config.*", "next-env.d.ts"],
+  "open": ["world"],
+  "root": { "id": "world", "kind": "world", "name": "Shelf", "children": [
+    { "id": "members", "kind": "actor", "name": "Members", "summary": "People borrowing and lending books" },
+    { "id": "staff", "kind": "actor", "name": "Staff", "summary": "Moderators and support" },
+    { "id": "shelf", "kind": "system", "name": "Shelf", "summary": "Neighbours lend each other books", "children": [
+      { "id": "web", "kind": "container", "name": "Website", "summary": "What members see and use", "children": [
+        { "id": "web-browse", "name": "Browse", "summary": "Search, book pages, nearby shelves",
+          "paths": ["app/page.tsx", "app/search/**", "app/books/**", "app/near/**"] },
+        { "id": "web-loans", "name": "Loans", "summary": "Request, accept, return, remind",
+          "paths": ["app/loans/**"] },
+        { "id": "web-account", "name": "Account", "summary": "Sign-in, profile, membership",
+          "paths": ["app/login/**", "app/me/**", "app/join/**"] },
+        { "id": "web-ui", "name": "Components", "summary": "Shared buttons, cards, layout",
+          "paths": ["components/**", "app/layout.tsx"] }
+      ]},
+      { "id": "admin", "kind": "container", "name": "Admin", "summary": "Staff tools: reports, refunds, bans", "children": [
+        { "id": "admin-reports", "name": "Reports", "summary": "Flagged books and members",
+          "paths": ["app/admin/reports/**"] },
+        { "id": "admin-billing", "name": "Billing", "summary": "Memberships, refunds, payouts",
+          "paths": ["app/admin/billing/**"] }
+      ]},
+      { "id": "server", "kind": "container", "name": "Server", "summary": "API, jobs and business rules", "children": [
+        { "id": "srv-api", "name": "API", "summary": "Routes the website and webhooks call",
+          "paths": ["app/api/**"] },
+        { "id": "srv-loans", "name": "Loan rules", "summary": "Who can borrow what, for how long",
+          "paths": ["lib/loans/**"] },
+        { "id": "srv-catalog", "name": "Catalog", "summary": "Search, covers, reviews, AI blurbs",
+          "paths": ["lib/catalog/**"] },
+        { "id": "srv-billing", "name": "Billing", "summary": "Membership checkout and payment records",
+          "paths": ["lib/billing/**"] },
+        { "id": "srv-notify", "name": "Notifications", "summary": "Emails and reminders",
+          "paths": ["lib/notify/**", "emails/**"] },
+        { "id": "srv-auth", "name": "Auth", "summary": "Sessions, magic links, roles",
+          "paths": ["lib/auth/**", "middleware.ts"] }
+      ]},
+      { "id": "shared", "quiet": true, "name": "Shared helpers", "summary": "Dates, money, validation",
+        "paths": ["lib/*.ts"] },
+      { "id": "db", "kind": "datastore", "tables": true, "name": "Database", "summary": "Postgres: books, members, loans",
+        "paths": ["db/**"] }
+    ]},
+    { "id": "outside", "kind": "outside", "name": "Outside services", "summary": "Payments, email, book data, AI", "children": [
+      { "id": "ext-stripe", "kind": "external", "name": "Stripe", "summary": "Membership payments",
+        "detect": { "packages": ["stripe"], "label": "API" } },
+      { "id": "ext-email", "kind": "external", "name": "Email", "summary": "Sends reminders and links",
+        "detect": { "packages": ["resend"], "label": "API" } },
+      { "id": "ext-books", "kind": "external", "name": "Open Library", "summary": "Titles, authors, covers",
+        "detect": { "hosts": "openlibrary\\.org", "label": "HTTPS" } },
+      { "id": "ext-llm", "kind": "external", "name": "AI model", "summary": "Writes short book blurbs",
+        "detect": { "packages": ["@anthropic-ai/sdk", "ai"], "label": "API" } },
+      { "id": "ext-cron", "kind": "external", "name": "Scheduler", "summary": "Runs nightly jobs" }
+    ]}
+  ]},
+  "links": [
+    { "from": "members", "to": "web", "label": "HTTPS" },
+    { "from": "staff", "to": "admin", "label": "HTTPS" },
+    { "from": "ext-cron", "to": "app/api/reminders/route.ts", "label": "nightly" },
+    { "from": "ext-stripe", "to": "app/api/stripe/route.ts", "label": "webhook" }
+  ],
+  "labels": [
+    { "from": "app/**", "to": "lib/**", "contains": "use server", "label": "actions" },
+    { "from": "app/**", "to": "lib/**", "label": "calls" },
+    { "from": "**", "to": "db/**", "label": "SQL" }
+  ],
+  "notes": {
+    "lib/loans/limits.ts": "Max books per member and loan length.",
+    "lib/catalog/blurb.ts": "Asks the AI model for a two-line blurb.",
+    "app/api/reminders/route.ts": "Emails members whose loans are due tomorrow."
+  }
+}
